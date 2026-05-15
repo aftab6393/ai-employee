@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Based Employee Satisfaction</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --dark-bg: #0d1117;
+            --card-bg: #161b22;
+            --text-main: #c9d1d9;
+            --accent-green: #238636;
+            --accent-red: #da3633;
+            --border: #30363d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header-title {
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 30px;
+            font-weight: 800;
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.3);
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            width: 100%;
+            max-width: 1200px;
+            text-align: center;
+        }
+
+        .main-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 25px;
+        }
+
+        .sidebar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .module-tab {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            padding: 10px 5px;
+            background: #21262d;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 0.7rem;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+
+        .tab-btn.active {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+            background: rgba(0, 242, 255, 0.05);
+        }
+
+        h2 { font-size: 1rem; color: #fff; margin-bottom: 20px; border-left: 3px solid var(--neon-blue); padding-left: 10px; }
+
+        .input-group { margin-bottom: 18px; }
+        .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        label { font-size: 0.75rem; color: #8b949e; line-height: 1.2; }
+        .slider-val { font-size: 0.8rem; color: var(--neon-blue); font-weight: bold; background: #0d1117; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); }
+
+        input[type="number"], select {
+            width: 100%;
+            background: #0d1117;
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 8px;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.85rem;
+        }
+
+        input[type="range"] { width: 100%; accent-color: var(--neon-blue); cursor: pointer; }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 15px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+
+        .btn-submit:disabled { background: #30363d; cursor: not-allowed; color: #8b949e; }
+
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 25px; min-height: 550px; position: relative;}
+
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: #0d1117; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid var(--border); }
+        .val { font-size: 1.4rem; font-weight: 800; color: #fff; display: block; margin-top: 5px; }
+        .lbl { font-size: 0.6rem; color: #8b949e; text-transform: uppercase; letter-spacing: 1px; }
+
+        .hidden { display: none; }
+
+        #predictionAlert {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            border-left: 5px solid var(--neon-blue);
+            background: rgba(0, 242, 255, 0.05);
+        }
+
+        .loader {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+        }
+
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid rgba(0, 242, 255, 0.1);
+            border-top: 4px solid var(--neon-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .chart-container { height: 380px; margin-top: 20px; transition: opacity 0.3s; }
+        .blur { opacity: 0.1; filter: blur(4px); pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<h1 class="header-title">AI Based Employee Satisfaction</h1>
+
+<div class="main-wrapper">
+    <div class="sidebar">
+        <div class="module-tab">
+            <button class="tab-btn active" data-tab="wellness">Wellness Index</button>
+            <button class="tab-btn" data-tab="career">Strength Finder</button>
+            <button class="tab-btn" data-tab="attrition">Attrition Risk</button>
+            <button class="tab-btn" data-tab="org">Org Health</button>
+        </div>
+
+        <div id="wellnessForm" class="input-form">
+            <h2>Individual Wellness</h2>
+            <div class="input-group"><label>Age</label><input type="number" id="age" value="28"></div>
+            <div class="input-group">
+                <div class="label-row"><label>Job Satisfaction</label><span class="slider-val">7</span></div>
+                <input type="range" id="sat" min="1" max="10" value="7" oninput="this.previousElementSibling.querySelector('.slider-val').innerText = this.value">
+            </div>
+            <div class="input-group">
+                <div class="label-row"><label>Job Security</label><span class="slider-val">8</span></div>
+                <input type="range" id="sec" min="1" max="10" value="8" oninput="this.previousElementSibling.querySelector('.slider-val').innerText = this.value">
+            </div>
+            <div class="input-group"><label>Annual Training Hours</label><input type="number" id="train" value="40"></div>
+            <div class="input-group">
+                <div class="label-row"><label>Work-Life Balance</label><span class="slider-val">6</span></div>
+                <input type="range" id="wlb" min="1" max="10" value="6" oninput="this.previousElementSibling.querySelector('.slider-val').innerText = this.value">
+            </div>
+        </div>
+
+        <div id="careerForm" class="input-form hidden">
+            <h2>Career Growth</h2>
+            <div class="input-group"><label>Core Interest</label><select id="interest"><option value="it">IT / Technical</option><option value="mgmt">Management</option><option value="sales">Sales / Strategy</option></select></div>
+            <div class="input-group"><label>Years of Experience</label><input type="number" id="exp" value="4"></div>
+            <div class="input-group"><label>Promotion in last year?</label><select id="promo"><option value="1">Yes</option><option value="0">No</option></select></div>
+        </div>
+
+        <div id="orgForm" class="input-form hidden">
+            <h2>Company Health Audit</h2>
+            <div class="input-group"><label>Employees with >2 Years Tenure (%)</label><input type="number" id="tenure" value="65"></div>
+            <div class="input-group"><label>Avg. Yearly Bonuses</label><input type="number" id="bonuses" value="2"></div>
+            <div class="input-group"><label>Promotion Frequency (Months)</label><input type="number" id="promoFreq" value="18"></div>
+            <div class="input-group">
+                <div class="label-row"><label>Ease of Holidays</label><span class="slider-val">7</span></div>
+                <input type="range" id="holidayEase" min="1" max="10" value="7" oninput="this.previousElementSibling.querySelector('.slider-val').innerText = this.value">
+            </div>
+            <div class="input-group">
+                <div class="label-row"><label>Culture Fest Attendance (%)</label><span class="slider-val">75</span></div>
+                <input type="range" id="festAttend" min="1" max="100" value="75" oninput="this.previousElementSibling.querySelector('.slider-val').innerText = this.value">
+            </div>
+        </div>
+
+        <div id="attritionForm" class="input-form hidden">
+            <h2>Retention Check</h2>
+            <div class="input-group"><label>Like the company?</label><select id="likeCo"><option value="10">Yes</option><option value="5">Neutral</option><option value="0">No</option></select></div>
+            <div class="input-group"><label>Would you swap if offered?</label><select id="swap"><option value="0">No</option><option value="5">Maybe</option><option value="10">Yes</option></select></div>
+            <div class="input-group">
+                <div class="label-row"><label>Management Satisfaction</label><span class="slider-val">5</span></div>
+                <input type="range" id="mgtSat" min="1" max="10" value="5" oninput="this.previousElementSibling.querySelector('.slider-val').innerText = this.value">
+            </div>
+            <div class="input-group">
+                <div class="label-row"><label>Culture Fit Score</label><span class="slider-val">6</span></div>
+                <input type="range" id="culture" min="1" max="10" value="6" oninput="this.previousElementSibling.querySelector('.slider-val').innerText = this.value">
+            </div>
+        </div>
+
+        <button id="submitBtn" class="btn-submit">Process AI Analysis</button>
+    </div>
+
+    <div class="content-area">
+        <div class="card" id="resultCard">
+            <div class="loader" id="mainLoader">
+                <div class="spinner"></div>
+                <p style="font-size: 0.8rem; color: var(--neon-blue);">Neural Processing In Progress...</p>
+            </div>
+
+            <div id="resultContent">
+                <h2>Neural Analytic Output</h2>
+                <div class="stats-row">
+                    <div class="stat-box"><span class="lbl">Analysis Score</span><span id="stat1" class="val">--</span></div>
+                    <div class="stat-box"><span class="lbl">Profile Match</span><span id="stat2" class="val">--</span></div>
+                    <div class="stat-box"><span class="lbl">Prediction</span><span id="stat3" class="val">--</span></div>
+                </div>
+                <div id="predictionAlert" class="hidden"></div>
+                <div class="chart-container"><canvas id="analyticsChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let chartObj = null;
+    let currentActiveTab = 'wellness';
+
+    // Tab Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.input-form').forEach(f => f.classList.add('hidden'));
+            currentActiveTab = btn.dataset.tab;
+            btn.classList.add('active');
+            document.getElementById(currentActiveTab + 'Form').classList.remove('hidden');
+        });
+    });
+
+    // Submit Action with 3.5s delay
+    document.getElementById('submitBtn').addEventListener('click', function() {
+        const btn = this;
+        const loader = document.getElementById('mainLoader');
+        const content = document.getElementById('resultContent');
+        
+        btn.disabled = true;
+        btn.innerText = "Analyzing...";
+        content.classList.add('blur');
+        loader.style.display = 'block';
+
+        setTimeout(() => {
+            triggerAnalysis();
+            loader.style.display = 'none';
+            content.classList.remove('blur');
+            btn.disabled = false;
+            btn.innerText = "Process AI Analysis";
+        }, 3500); 
+    });
+
+    function triggerAnalysis() {
+        if (currentActiveTab === 'wellness') runWellness();
+        else if (currentActiveTab === 'career') runCareer();
+        else if (currentActiveTab === 'attrition') runAttrition();
+        else if (currentActiveTab === 'org') runOrgHealth();
+    }
+
+    function runWellness() {
+        const sat = parseInt(document.getElementById('sat').value) || 0;
+        const sec = parseInt(document.getElementById('sec').value) || 0;
+        const wlb = parseInt(document.getElementById('wlb').value) || 0;
+        const train = parseInt(document.getElementById('train').value) || 0;
+        const score = ((sat + sec + wlb) / 3) * 10;
+        updateUI(score.toFixed(1) + "%", "Individual", "Stable", "Wellness tracking updated based on provided full-scale parameters.");
+        drawChart('radar', ['Job Satisfaction', 'Job Security', 'Work-Life Balance', 'Skill Growth'], [sat, sec, wlb, Math.min(10, train/10)]);
+    }
+
+    function runOrgHealth() {
+        const tenure = parseInt(document.getElementById('tenure').value) || 0;
+        const bonuses = parseInt(document.getElementById('bonuses').value) || 0;
+        const promoFreq = parseInt(document.getElementById('promoFreq').value) || 24;
+        const holiday = parseInt(document.getElementById('holidayEase').value) || 0;
+        const fest = parseInt(document.getElementById('festAttend').value) || 0;
+        const promoScore = Math.max(1, 10 - (promoFreq/6)); 
+        const totalHealth = ((tenure/10) + (bonuses * 2) + promoScore + holiday + (fest/10)) * 2;
+        updateUI("--", totalHealth.toFixed(1) + "%", tenure + "% Retention", "Organizational health metrics recalculated with weighted logic.");
+        drawChart('radar', ['Employee Retention', 'Bonus Frequency', 'Promotion Speed', 'Holiday Ease', 'Cultural Engagement'], [tenure/10, bonuses*2, promoScore, holiday, fest/10]);
+    }
+
+    function runCareer() {
+        const interest = document.getElementById('interest').value;
+        const result = interest === 'it' ? "Technical Lead" : (interest === 'mgmt' ? "Operations Manager" : "Business Strategist");
+        updateUI("--", result, "Optimized", "Strengths mapping suggests compatibility with the " + result + " trajectory.");
+        drawChart('bar', ['Technical Competency', 'Managerial Potential', 'Strategic Thinking'], interest === 'it' ? [9, 3, 4] : (interest === 'mgmt' ? [4, 9, 5] : [3, 5, 9]));
+    }
+
+    function runAttrition() {
+        const swap = parseInt(document.getElementById('swap').value) || 0;
+        const like = parseInt(document.getElementById('likeCo').value) || 0;
+        const exitProb = Math.min(100, (swap * 6 + (10 - like) * 4));
+        updateUI("--", "--", exitProb + "% Risk", exitProb > 50 ? "CRITICAL: High potential for voluntary resignation detected." : "Employee shows strong retention probability.");
+        drawChart('doughnut', ['Retention Probability', 'Exit Probability'], [100 - exitProb, exitProb]);
+    }
+
+    function updateUI(s1, s2, s3, alertText) {
+        document.getElementById('stat1').innerText = s1;
+        document.getElementById('stat2').innerText = s2;
+        document.getElementById('stat3').innerText = s3;
+        const alert = document.getElementById('predictionAlert');
+        alert.innerText = "AI REPORT: " + alertText;
+        alert.classList.remove('hidden');
+    }
+
+    function drawChart(type, labels, data) {
+        const ctx = document.getElementById('analyticsChart').getContext('2d');
+        if (chartObj) chartObj.destroy();
+        chartObj = new Chart(ctx, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'AI Diagnostic Analysis',
+                    data: data,
+                    backgroundColor: type === 'doughnut' ? ['#238636', '#da3633'] : 'rgba(0, 242, 255, 0.2)',
+                    borderColor: '#00f2ff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: type === 'radar' ? { r: { min: 0, max: 10, grid: { color: '#30363d' }, angleLines: { color: '#30363d' }, ticks: { display: false }, pointLabels: { font: { size: 10 }, color: '#8b949e' } } } : (type === 'bar' ? { y: { beginAtZero: true, max: 10, grid: { color: '#30363d' } } } : {})
+            }
+        });
+    }
+
+    runWellness();
+</script>
+</body>
+</html>
